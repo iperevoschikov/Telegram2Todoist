@@ -8,6 +8,14 @@ namespace Telegram2Todoist.Tests;
 
 public class GoogleHttpFunctionsTests
 {
+    [Test]
+    public void BotTokenGeneratesTelegramCompatibleWebhookSecret()
+    {
+        var settings = TelegramWebhookSettings.FromBotToken("123456:example");
+
+        settings.Secret.Should().Be("9d50398bbbf545613fe1eab9918afa71d71c5b779f3f9d74a1d42b1d2564ada5");
+    }
+
     [TestCase("expected", null)]
     [TestCase("expected", "wrong")]
     [TestCase("expected", "expected,expected")]

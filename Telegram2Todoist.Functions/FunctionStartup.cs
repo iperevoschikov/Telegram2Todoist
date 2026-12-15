@@ -54,7 +54,7 @@ public sealed class TelegramWebhookStartup : FunctionStartup
     {
         base.ConfigureServices(context, services);
         var config = context.Configuration;
-        services.AddSingleton(new TelegramWebhookSettings(config["TG_WEBHOOK_SECRET"]));
+        services.AddSingleton(TelegramWebhookSettings.FromBotToken(Required(config, "TG_ACCESS_TOKEN")));
         services.AddSingleton(new TodoistAuthClientSettings(Required(config, "TODOIST_AUTH_CLIENT_ID")));
         services.AddHttpClient(TodoistApiClient.HttpClientName);
         services.AddSingleton<TodoistApiClientFactory>();

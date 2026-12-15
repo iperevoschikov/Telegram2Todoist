@@ -65,4 +65,11 @@ public class TelegramWebhookFunction(
     }
 }
 
-public sealed record TelegramWebhookSettings(string? Secret);
+public sealed record TelegramWebhookSettings(string? Secret)
+{
+    public static TelegramWebhookSettings FromBotToken(string token) =>
+        new(Convert.ToHexStringLower(HMACSHA256.HashData(
+            Encoding.UTF8.GetBytes(token),
+            "telegram2todoist/webhook/v1"u8
+        )));
+}

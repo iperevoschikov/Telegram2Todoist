@@ -10,8 +10,8 @@ to be copied. Use these same functions for pre-cutover verification and live tra
 
 ### Deploy and verify
 
-1. Enable version `1` for the four secrets in Secret Manager: `t2t-telegram-token`,
-   `t2t-telegram-webhook-secret`, `t2t-todoist-client-id`, and `t2t-todoist-client-secret`.
+1. Enable version `1` for the three secrets in Secret Manager: `t2t-telegram-token`,
+   `t2t-todoist-client-id`, and `t2t-todoist-client-secret`.
    Use the existing bot and Todoist OAuth app. Keep secret values out of shell arguments
    and logs. Verify the Todoist app's current token mode; the integration stores access
    tokens only, so do not enable refresh tokens as part of this migration.
@@ -33,7 +33,7 @@ to be copied. Use these same functions for pre-cutover verification and live tra
    Google Cloud callback. Keep a single registered redirect URL: authorization links omit
    `redirect_uri`. Verify a fresh authorization from the private test account while Telegram
    is still routed to Yandex. Both routes use the same Firestore database.
-3. Register the Google Cloud Telegram webhook with `secret_token` and
+3. Register the Google Cloud Telegram webhook with the derived `secret_token` and
    `drop_pending_updates=false`, preserving the existing `allowed_updates` and `max_connections`.
    Check `getWebhookInfo` and verify a real message through the bot. Verify both functions'
    ready revisions and traffic.
@@ -43,3 +43,10 @@ to be copied. Use these same functions for pre-cutover verification and live tra
 `bash scripts/deploy-gcp.sh <git-ref>` updates existing functions from the specified Git commit
 and preserves their invocation IAM. Releases tagged `vX.Y.Z` on `main` run tests and deploy
 via GitHub Workload Identity Federation. Neither an update nor a tag changes external routing.
+
+The webhook's `secret_token` is the lowercase hex HMAC-SHA256 of the UTF-8 string
+`telegram2todoist/webhook/v1`, keyed by the exact UTF-8 bot token from Secret Manager.
+Use that value for `setWebhook` and for the `X-Telegram-Bot-Api-Secret-Token` header
+on direct test requests. Never send the raw bot token in that header. If the bot
+token changes, update the function's secret version and re-register the webhook with
+the corresponding derived value.

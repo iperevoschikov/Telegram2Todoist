@@ -19,7 +19,7 @@ create=${2:-}
 if [[ $create == --create ]]; then
     existing=$(gcloud functions list --project="$project" --regions="$region" --v2 \
         --format='value(name.basename())')
-    for secret in t2t-telegram-token t2t-telegram-webhook-secret t2t-todoist-client-id t2t-todoist-client-secret; do
+    for secret in t2t-telegram-token t2t-todoist-client-id t2t-todoist-client-secret; do
         if ! state=$(gcloud secrets versions describe 1 --secret="$secret" \
             --project="$project" --format='value(state)') || [[ $state != ENABLED ]]; then
             echo "Enable version 1 for $secret before deploying." >&2
@@ -63,4 +63,4 @@ deploy "$webhook" \
     --entry-point=Telegram2Todoist.Functions.TelegramWebhookFunction \
     --service-account="t2t-webhook@$project.iam.gserviceaccount.com" \
     --update-env-vars="$common_env" \
-    --update-secrets="$common_secrets,TG_WEBHOOK_SECRET=t2t-telegram-webhook-secret:1"
+    --update-secrets="$common_secrets"
