@@ -57,7 +57,7 @@ public class TelegramMessageEntitiesFormatterTests
         actual
             .Should()
             .Be("Тест выделения **жирным**, *курсивом*, ~зачеркнуто~ и _подчеркнуто_," +
-                " а также [ссылка](https://google.com/)\r\n");
+                " а также [ссылка](https://google.com/)" + Environment.NewLine);
     }
 
     [Test]

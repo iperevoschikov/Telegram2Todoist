@@ -1,46 +1,36 @@
-﻿using System.Text.Json;
-using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
+﻿using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
 using Telegram2Todoist.Functions.Storage;
 using Telegram2Todoist.Functions.Todoist;
-using YandexCloudFunctions.Net.Sdk;
-using YandexCloudFunctions.Net.Sdk.Webhook;
 
 namespace Telegram2Todoist.Functions;
 
-public class WebHookAsyncFunctionHandler() : WebhookFunctionHandler(HandleAsync)
+public interface ITelegramUpdateHandler
 {
-    private static async Task<WebhookHandlerResponse> HandleAsync(
-        WebhookHandlerRequest request,
-        ITelegramBotClient telegramClient,
-        UsersStorage usersStorage,
-        ILogger<WebHookAsyncFunctionHandler> logger,
-        TodoistApiClientFactory todoistApiClientFactory,
-        TodoistAuthClient todoistAuthClient,
-        AuthStateStorage authStateStorage
-    )
+    Task HandleAsync(Update update);
+}
+
+public class TelegramUpdateHandler(
+    ITelegramBotClient telegramClient,
+    UsersStorage usersStorage,
+    ILogger<TelegramUpdateHandler> logger,
+    TodoistApiClientFactory todoistApiClientFactory,
+    TodoistAuthClient todoistAuthClient,
+    AuthStateStorage authStateStorage
+) : ITelegramUpdateHandler
+{
+    public async Task HandleAsync(Update update)
     {
-        var update = JsonSerializer.Deserialize<Update>(request.body, JsonBotAPI.Options)!;
-
-        logger.LogInformation("Received webhook update: {Update},", update.Id);
-
-        if (update.Message?.From?.Username == "iperevoschikov")
-            logger.LogInformation("Request body {Body}", request.body);
-
         var message = update.Message;
+        if (message?.From is not { } sender)
+            return;
 
         try
         {
-            if (message == null)
-                throw new NullReferenceException("Message is null");
-            if (message.From?.Id == null)
-                throw new NullReferenceException("From is null");
-
-            var userId = message.From.Id;
+            var userId = sender.Id;
             var authToken = await usersStorage.GetAccessTokenFor(userId);
 
             if (string.IsNullOrEmpty(authToken))
@@ -58,7 +48,7 @@ public class WebHookAsyncFunctionHandler() : WebhookFunctionHandler(HandleAsync)
                     )
                 );
 
-                return WebhookHandlerResponses.Ok();
+                return;
             }
 
             var title =
@@ -100,24 +90,22 @@ public class WebHookAsyncFunctionHandler() : WebhookFunctionHandler(HandleAsync)
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Exception occurred {Message}", e.Message);
+            logger.LogError(
+                "Could not process Telegram update {UpdateId}: {ErrorType}",
+                update.Id,
+                e.GetType().Name
+            );
 
-            if (message != null)
-                await telegramClient.SendMessage(
-                    message.Chat.Id,
-                    "Не смог создать задачу",
-                    replyParameters: new ReplyParameters { MessageId = message.Id }
-                );
+            await telegramClient.SendMessage(
+                message.Chat.Id,
+                "Не смог создать задачу",
+                replyParameters: new ReplyParameters { MessageId = message.Id }
+            );
         }
-
-        return WebhookHandlerResponses.Ok();
     }
 
     private static string? BuildContactName(User? user)
     {
         return user == null ? null : $"{user.FirstName} {user.LastName}";
     }
-
-    protected override void ConfigureServices(IServiceCollection serviceCollection) =>
-        serviceCollection.ConfigureServices();
 }
