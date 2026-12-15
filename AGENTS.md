@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Telegram2Todoist turns written or forwarded Telegram messages into Todoist tasks.
 Deployment and cutover instructions are in `README.md`.
