@@ -39,4 +39,4 @@ jobs:
           workload_identity_provider: projects/894854674614/locations/global/workloadIdentityPools/github/providers/releases
           service_account: t2t-release@telegram2todoist.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
-      - run: bash scripts/deploy-gcp.sh prod HEAD
+      - run: bash scripts/deploy-gcp.sh HEAD

@@ -22,7 +22,7 @@ HTTP entrypoints with `DefaultHttpContext` and substituted handlers.
 - `TodoistOAuthFunction` validates the callback query and calls `TodoistOAuthHandler`
   to exchange the authorization code, store the token and notify the user.
 - `FunctionStartup` registers shared clients and Firestore via Application Default
-  Credentials. The test and production environments use separate Firestore databases.
+  Credentials. The Google Cloud functions use the existing Firestore database.
   The `users` collection stores Todoist access tokens; `auth_states` stores short-lived
   OAuth state IDs. The Todoist client secret is needed only by the callback.
 - GitHub Actions tests releases and deploys the two Cloud Run functions via
