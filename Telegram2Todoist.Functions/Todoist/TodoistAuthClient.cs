@@ -23,6 +23,8 @@ public class TodoistAuthClient(
 
     public async Task<string> ObtainAccessToken(string code)
     {
+        var clientSecret = settings.ClientSecret
+            ?? throw new InvalidOperationException("Todoist OAuth client secret is unavailable");
         var client = httpClientFactory.CreateClient(HttpClientName);
         client.BaseAddress = new Uri("https://api.todoist.com/oauth/access_token");
         var response = await client.PostAsync(
@@ -31,7 +33,7 @@ public class TodoistAuthClient(
                 new Dictionary<string, string>
                 {
                     ["client_id"] = settings.ClientId,
-                    ["client_secret"] = settings.ClientSecret,
+                    ["client_secret"] = clientSecret,
                     ["code"] = code,
                 }
             )
@@ -40,8 +42,8 @@ public class TodoistAuthClient(
         var stringResponse = await response.Content.ReadAsStringAsync();
         var tokenResponse = JsonSerializer.Deserialize<TodoistAccessTokenResponse>(stringResponse);
 
-        if (tokenResponse is null)
-            throw new Exception($"Unable to deserialize response {stringResponse}");
+        if (string.IsNullOrWhiteSpace(tokenResponse?.AccessToken))
+            throw new InvalidOperationException("Todoist did not return an access token");
 
         return tokenResponse.AccessToken;
     }

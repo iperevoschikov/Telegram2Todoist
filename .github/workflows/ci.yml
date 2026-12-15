@@ -1,30 +1,42 @@
-name: Deploy Yandex Cloud Functions
+name: Test and deploy Cloud Run functions
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
 
+permissions:
+  contents: read
+
 jobs:
-  deploy-function:
-    name: Deploy Yandex Cloud Function — ${{ matrix.function.entrypoint }}
-    uses: iperevoschikov/YandexCloudFunctions.Net.Sdk/.github/workflows/yc-cloud-function-ci-template.yml@main
-    strategy:
-      matrix:
-        function:
-          - id: "d4e0a03vmqaj555hlqm8"
-            entrypoint: "Telegram2Todoist.Functions.WebHookAsyncFunctionHandler"
-          - id: "d4ejltb3ev98o35eaof3"
-            entrypoint: "Telegram2Todoist.Functions.OAuthAsyncFunctionHandler"
-    with:
-      yc-bucket-name: "telegram2todoist-sources"
-      yc-folder-id: "b1ghjemjicrojm2tmnfc"
-      yc-service-account-id: "ajehthnvvf1et4hphmb5"
-      yc-function-id: ${{ matrix.function.id }}
-      yc-function-entrypoint: ${{ matrix.function.entrypoint }}
-      dotnet-project-name: "Telegram2Todoist.Functions"
-    secrets:
-      YC_OAUTH_TOKEN: ${{ secrets.YC_OAUTH_TOKEN }}
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      FUNC_ENV_VARIABLES: ${{ secrets.FUNC_ENV_VARIABLES }}
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test Telegram2Todoist.sln --configuration Release
+
+  deploy:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency: telegram2todoist-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Require release tag on main
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/894854674614/locations/global/workloadIdentityPools/github/providers/releases
+          service_account: t2t-release@telegram2todoist.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: bash scripts/deploy-gcp.sh prod HEAD
